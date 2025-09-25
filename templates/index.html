@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mkulima Smart</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background: #f0f0f0; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; }
+        h1 { color: #2ecc71; text-align: center; }
+        .price-item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #eee; }
+        .search-box { margin: 20px 0; padding: 20px; background: #f8f9fa; border-radius: 5px; }
+        input, button { padding: 10px; margin: 5px; }
+        button { background: #3498db; color: white; border: none; cursor: pointer; }
+        .result { margin-top: 10px; padding: 10px; background: #e8f4fd; }
+        .sms-box { margin-top: 30px; padding: 20px; background: #e8f4f8; border-radius: 5px; }
+        .sms-result { margin-top: 10px; padding: 10px; background: white; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌱 Mkulima Smart - Crop Prices</h1>
+        
+        <div class="search-box">
+            <h3>Check Crop Price</h3>
+            <input type="text" id="cropQuery" placeholder="Enter crop name">
+            <button onclick="searchPrice()">Check Price</button>
+            <div id="searchResult" class="result"></div>
+        </div>
+        
+        <h2>Current Prices</h2>
+        <div id="priceList">
+            <!-- Prices will be loaded here -->
+        </div>
+        
+        <div style="margin-top: 30px; padding: 20px; background: #fff3cd;">
+            <h3>Admin: Update Price</h3>
+            <input type="text" id="adminCrop" placeholder="Crop Name">
+            <input type="number" id="adminPrice" placeholder="New Price">
+            <button onclick="updatePrice()">Update Price</button>
+        </div>
+
+        <!-- SMS Testing Section -->
+        <div class="sms-box">
+            <h3>📱 Test SMS Functionality</h3>
+            <p><strong>Phone Number:</strong> 
+                <input type="text" id="testPhone" placeholder="+254711123456" value="+254711123456" style="width: 200px;">
+            </p>
+            <p><strong>Message:</strong> 
+                <input type="text" id="testMessage" placeholder="maize" value="maize" style="width: 200px;">
+            </p>
+            <button onclick="testSMS()">Send Test SMS</button>
+            <div id="smsResult" class="sms-result"></div>
+            <p style="font-size: 12px; color: #666; margin-top: 10px;">
+                💡 <strong>Note:</strong> In demo mode, SMS will be printed to console. 
+                To send real SMS, add Africa's Talking API credentials to .env file.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Load prices when page loads
+        loadPrices();
+        
+        async function loadPrices() {
+            try {
+                const response = await fetch('/api/prices');
+                const prices = await response.json();
+                
+                const priceList = document.getElementById('priceList');
+                priceList.innerHTML = '';
+                
+                for (const [crop, data] of Object.entries(prices)) {
+                    const div = document.createElement('div');
+                    div.className = 'price-item';
+                    div.innerHTML = `<strong>${crop}</strong>: KES ${data.price} per ${data.unit}`;
+                    priceList.appendChild(div);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+        
+        async function searchPrice() {
+            const cropQuery = document.getElementById('cropQuery').value;
+            if (!cropQuery) return;
+            
+            try {
+                const response = await fetch(`/api/price/${cropQuery}`);
+                const result = await response.json();
+                document.getElementById('searchResult').innerHTML = result.result;
+            } catch (error) {
+                document.getElementById('searchResult').innerHTML = 'Error fetching price';
+            }
+        }
+        
+        async function updatePrice() {
+            const crop = document.getElementById('adminCrop').value;
+            const price = document.getElementById('adminPrice').value;
+            
+            if (!crop || !price) return;
+            
+            try {
+                const response = await fetch('/api/update_price', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ crop_name: crop, new_price: price })
+                });
+                
+                const result = await response.json();
+                alert(result.message || result.error);
+                loadPrices(); // Refresh prices
+            } catch (error) {
+                alert('Error updating price');
+            }
+        }
+
+        // SMS Testing Function
+        async function testSMS() {
+            const phone = document.getElementById('testPhone').value;
+            const message = document.getElementById('testMessage').value;
+            
+            if (!phone || !message) {
+                alert('Please enter both phone number and message');
+                return;
+            }
+            
+            // Validate phone number format
+            if (!phone.startsWith('+254') && !phone.startsWith('254')) {
+                alert('Please use Kenyan phone number format: +2547XXXXXX or 2547XXXXXX');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/send_sms', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        phone_number: phone,
+                        message: message
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    document.getElementById('smsResult').innerHTML = 
+                        `✅ <strong>SMS Sent Successfully!</strong><br>
+                         <strong>To:</strong> ${phone}<br>
+                         <strong>Message:</strong> "${message}"<br>
+                         <strong>Response:</strong> ${JSON.stringify(result.response)}`;
+                } else {
+                    document.getElementById('smsResult').innerHTML = 
+                        `❌ <strong>Error:</strong> ${result.error}`;
+                }
+            } catch (error) {
+                document.getElementById('smsResult').innerHTML = 
+                    '❌ Network error: Could not send SMS';
+            }
+        }
+
+        // Allow pressing Enter in input fields
+        document.getElementById('cropQuery').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') searchPrice();
+        });
+
+        document.getElementById('adminPrice').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') updatePrice();
+        });
+
+        document.getElementById('testMessage').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') testSMS();
+        });
+    </script>
+</body>
+</html>

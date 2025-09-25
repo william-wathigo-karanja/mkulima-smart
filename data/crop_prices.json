@@ -1,0 +1,27 @@
+{
+  "MAIZE": {
+    "price": "65",
+    "unit": "KG",
+    "last_updated": "2025-09-25"
+  },
+  "BEANS": {
+    "price": 120,
+    "unit": "KG",
+    "last_updated": "2025-09-25"
+  },
+  "TOMATO": {
+    "price": 80,
+    "unit": "KG",
+    "last_updated": "2025-09-25"
+  },
+  "POTATO": {
+    "price": 60,
+    "unit": "KG",
+    "last_updated": "2025-09-25"
+  },
+  "SUGARCANE": {
+    "price": 3000,
+    "unit": "TONNE",
+    "last_updated": "2025-09-25"
+  }
+}
